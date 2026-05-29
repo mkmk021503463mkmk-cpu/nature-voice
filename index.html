@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Nature Voice</title>
+
+  <!-- PWA -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Nature Voice">
+  <meta name="theme-color" content="#0F6E56">
+  <link rel="manifest" href="manifest.json">
+
+  <!-- アイコン (iOS / Android) -->
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+
+  <style>
+    :root {
+      --green:   #1D9E75;
+      --green-l: #E1F5EE;
+      --green-d: #0F6E56;
+      --amber:   #EF9F27;
+      --amber-l: #FAEEDA;
+      --red:     #E24B4A;
+      --red-l:   #FCEBEB;
+      --bg:      #F8FAF9;
+      --card:    #FFFFFF;
+      --text:    #1a1a1a;
+      --muted:   #6b7280;
+      --border:  rgba(0,0,0,0.08);
+      --radius:  14px;
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg:    #0e1512;
+        --card:  #1a2420;
+        --text:  #e8f0ec;
+        --muted: #8fa89e;
+        --border: rgba(255,255,255,0.08);
+        --green-l: #0a2e22;
+        --amber-l: #2a1e08;
+        --red-l:   #2a0f0f;
+      }
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100svh;
+      padding: env(safe-area-inset-top, 0px) 0 0;
+    }
+
+    /* Header */
+    .header {
+      background: var(--green-d);
+      color: #fff;
+      padding: 16px 20px 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .header-icon { font-size: 22px; }
+    .header h1 { font-size: 18px; font-weight: 600; flex: 1; }
+    .header-badge {
+      font-size: 11px;
+      padding: 3px 10px;
+      background: rgba(255,255,255,0.2);
+      border-radius: 20px;
+    }
+
+    .main { padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+
+    /* センサーカード */
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 10px;
+    }
+    .card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .card-name { font-size: 11px; color: var(--muted); font-weight: 500; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; }
+    .dot-g { background: var(--green); }
+    .dot-a { background: var(--amber); }
+    .dot-r { background: var(--red); }
+    .card-val { font-size: 26px; font-weight: 600; line-height: 1; margin-bottom: 2px; }
+    .card-unit { font-size: 10px; color: var(--muted); margin-bottom: 8px; }
+    .bar-bg { height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 2px; transition: width 0.8s ease, background 0.5s; }
+
+    /* 音声ボックス */
+    .voice-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+    }
+    .voice-header { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+    .pulse-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--green);
+      animation: pulse 2s ease-in-out infinite;
+    }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.25} }
+    .voice-header span { font-size: 12px; color: var(--muted); }
+    .voice-text { font-size: 14px; line-height: 1.65; color: var(--text); }
+    .voice-sub { margin-top: 8px; font-size: 12px; color: var(--muted); }
+
+    /* タイムライン */
+    .tl-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+    }
+    .tl-title { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+    .tl-bars { display: flex; align-items: flex-end; gap: 3px; height: 52px; }
+    .tl-bar { flex: 1; border-radius: 2px 2px 0 0; min-height: 3px; transition: height 0.5s; }
+    .tl-foot { display: flex; justify-content: space-between; font-size: 10px; color: var(--muted); margin-top: 4px; }
+
+    /* ルール */
+    .rule-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+    }
+    .rule-title { font-size: 12px; color: var(--muted); margin-bottom: 10px; font-weight: 500; }
+    .rule-row {
+      display: flex; align-items: flex-start; gap: 8px;
+      font-size: 12px; padding: 6px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .rule-row:last-child { border-bottom: none; }
+    .rule-if { color: var(--muted); flex: 1; }
+    .rule-then { color: var(--green-d); font-weight: 500; flex: 1; }
+    @media (prefers-color-scheme: dark) { .rule-then { color: var(--green); } }
+
+    /* ボタン群 */
+    .actions { display: flex; flex-direction: column; gap: 10px; padding-bottom: calc(16px + var(--safe-bottom)); }
+    .btn {
+      display: flex; align-items: center; justify-content: center;
+      gap: 8px; width: 100%; padding: 14px;
+      border-radius: var(--radius); border: none; font-size: 15px;
+      font-weight: 500; cursor: pointer; transition: opacity 0.15s, transform 0.1s;
+    }
+    .btn:active { transform: scale(0.97); opacity: 0.85; }
+    .btn-sim { background: var(--green-l); color: var(--green-d); }
+    .btn-stress { background: var(--amber-l); color: #854F0B; }
+    @media (prefers-color-scheme: dark) {
+      .btn-sim { color: var(--green); }
+      .btn-stress { color: var(--amber); }
+    }
+    .btn-claude {
+      background: var(--green-d);
+      color: #fff;
+    }
+    .btn-icon { font-size: 18px; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <span class="header-icon">🌿</span>
+    <h1>Nature Voice</h1>
+    <span class="header-badge" id="status-badge">シミュレーション中</span>
+  </div>
+
+  <div class="main">
+    <!-- センサーグリッド -->
+    <div class="grid">
+      <div class="card">
+        <div class="card-top"><span class="card-name">水分</span><span class="dot dot-g" id="dot-w"></span></div>
+        <div class="card-val" id="v-water">72</div>
+        <div class="card-unit">%</div>
+        <div class="bar-bg"><div class="bar-fill" id="b-water" style="width:72%;background:var(--green)"></div></div>
+      </div>
+      <div class="card">
+        <div class="card-top"><span class="card-name">電気信号</span><span class="dot dot-a" id="dot-s"></span></div>
+        <div class="card-val" id="v-signal">38</div>
+        <div class="card-unit">mV</div>
+        <div class="bar-bg"><div class="bar-fill" id="b-signal" style="width:38%;background:var(--amber)"></div></div>
+      </div>
+      <div class="card">
+        <div class="card-top"><span class="card-name">ストレス</span><span class="dot dot-g" id="dot-t"></span></div>
+        <div class="card-val" id="v-stress">18</div>
+        <div class="card-unit">指数</div>
+        <div class="bar-bg"><div class="bar-fill" id="b-stress" style="width:18%;background:var(--green)"></div></div>
+      </div>
+    </div>
+
+    <!-- AI解釈 -->
+    <div class="voice-card">
+      <div class="voice-header">
+        <div class="pulse-dot"></div>
+        <span>AIルール解釈</span>
+      </div>
+      <div class="voice-text" id="voice-text">
+        「水分は十分あります。光の方向に成長しようとしているサインを検知しました。隣のポトスと化学物質を交換している可能性があります。」
+      </div>
+      <div class="voice-sub" id="voice-sub">状態: 安定 — 次の水やりまで約3日</div>
+    </div>
+
+    <!-- タイムライン -->
+    <div class="tl-card">
+      <div class="tl-title">過去12時間の電気信号</div>
+      <div class="tl-bars" id="tl-bars"></div>
+      <div class="tl-foot"><span>12時間前</span><span>現在</span></div>
+    </div>
+
+    <!-- AIルール -->
+    <div class="rule-card">
+      <div class="rule-title">埋め込みAIルール</div>
+      <div class="rule-row">
+        <span class="rule-if">水分 &lt; 30%</span>
+        <span class="rule-then">→ 水が必要と判定</span>
+      </div>
+      <div class="rule-row">
+        <span class="rule-if">電気信号 &gt; 70mV</span>
+        <span class="rule-then">→ ストレス状態と判定</span>
+      </div>
+      <div class="rule-row">
+        <span class="rule-if">急激な変化を検知</span>
+        <span class="rule-then">→ 危険アラートを発令</span>
+      </div>
+      <div class="rule-row">
+        <span class="rule-if">隣接信号パターン一致</span>
+        <span class="rule-then">→ 植物間交信と判定</span>
+      </div>
+    </div>
+
+    <!-- アクション -->
+    <div class="actions">
+      <button class="btn btn-sim" onclick="simulate()">
+        <span class="btn-icon">🔄</span> シミュレーション更新
+      </button>
+      <button class="btn btn-stress" onclick="stressTest()">
+        <span class="btn-icon">⚠️</span> ストレス状態を再現
+      </button>
+      <button class="btn btn-claude" onclick="askClaude()">
+        <span class="btn-icon">✦</span> Claudeに詳しく聞く
+      </button>
+    </div>
+  </div>
+
+  <script>
+    const MESSAGES = [
+      { text:"「水分は十分あります。光の方向に成長しようとしているサインを検知しました。隣のポトスと化学物質を交換している可能性があります。」", sub:"状態: 安定 — 次の水やりまで約3日" },
+      { text:"「少し乾燥気味です。葉の蒸散を抑えるため気孔を閉じ始めています。光合成効率が通常の80%に低下しています。」", sub:"状態: 軽度ストレス — 水やりを推奨" },
+      { text:"「根が新しい水分を探して伸長しています。土壌の栄養分が豊富で成長意欲が高い状態です。」", sub:"状態: 活発 — 成長期" },
+      { text:"「隣の植物から揮発性有機化合物を検知。害虫への警告信号に反応して防御物質の生成を開始しました。」", sub:"状態: 防御モード — 植物間交信を検知" },
+    ];
+
+    let history = Array.from({length:12}, () => Math.floor(20 + Math.random()*40));
+
+    function color(v, low, high) {
+      return v < low ? 'var(--red)' : v > high ? 'var(--amber)' : 'var(--green)';
+    }
+    function dotClass(v, low, high) {
+      return v < low ? 'dot dot-r' : v > high ? 'dot dot-a' : 'dot dot-g';
+    }
+
+    function renderBars() {
+      const el = document.getElementById('tl-bars');
+      el.innerHTML = '';
+      const max = Math.max(...history, 1);
+      history.forEach((v, i) => {
+        const d = document.createElement('div');
+        d.className = 'tl-bar';
+        d.style.height = Math.round(v / max * 100) + '%';
+        d.style.background = i === 11 ? 'var(--green)' : v > 60 ? 'var(--red)' : v > 40 ? 'var(--amber)' : '#9FE1CB';
+        el.appendChild(d);
+      });
+    }
+
+    function setValues(w, s, st) {
+      document.getElementById('v-water').textContent = w;
+      document.getElementById('v-signal').textContent = s;
+      document.getElementById('v-stress').textContent = st;
+      document.getElementById('b-water').style.width = w + '%';
+      document.getElementById('b-water').style.background = color(w, 30, 60);
+      document.getElementById('b-signal').style.width = Math.min(s, 100) + '%';
+      document.getElementById('b-signal').style.background = color(s, 20, 60);
+      document.getElementById('b-stress').style.width = Math.min(st, 100) + '%';
+      document.getElementById('b-stress').style.background = color(st, 0, 30);
+      document.getElementById('dot-w').className = dotClass(w, 30, 60);
+      document.getElementById('dot-s').className = dotClass(s, 20, 60);
+      document.getElementById('dot-t').className = dotClass(st, 0, 30);
+    }
+
+    function simulate() {
+      const w = Math.floor(40 + Math.random()*55);
+      const s = Math.floor(15 + Math.random()*60);
+      const st = Math.floor(5 + Math.random()*45);
+      setValues(w, s, st);
+      const msg = MESSAGES[Math.floor(Math.random() * MESSAGES.length)];
+      document.getElementById('voice-text').textContent = msg.text;
+      document.getElementById('voice-sub').textContent = msg.sub;
+      document.getElementById('status-badge').textContent = 'シミュレーション中';
+      history.push(s);
+      if (history.length > 12) history.shift();
+      renderBars();
+    }
+
+    function stressTest() {
+      setValues(18, 82, 76);
+      document.getElementById('voice-text').textContent = '「危険シグナルを検知！水分が深刻に不足しています（18%）。電気信号が急上昇しており、細胞レベルでのストレス反応が起きています。すぐに対処が必要です。」';
+      document.getElementById('voice-sub').textContent = '状態: 緊急アラート — 即時水やりが必要';
+      document.getElementById('status-badge').textContent = '⚠ 緊急アラート';
+      history = [20, 22, 25, 28, 35, 45, 55, 65, 72, 78, 80, 82];
+      renderBars();
+    }
+
+    function askClaude() {
+      const w = document.getElementById('v-water').textContent;
+      const s = document.getElementById('v-signal').textContent;
+      const st = document.getElementById('v-stress').textContent;
+      const voice = document.getElementById('voice-text').textContent;
+      const prompt = `Nature Voiceアプリのデータについて詳しく教えてください。\n\n現在のセンサーデータ:\n- 水分レベル: ${w}%\n- 電気信号: ${s}mV\n- ストレス指数: ${st}\n\nAI解釈: ${voice}\n\nこの状態について、植物生理学の観点から詳しく解説してもらえますか？また、具体的なケアのアドバイスもお願いします。`;
+      window.open('https://claude.ai/new?q=' + encodeURIComponent(prompt), '_blank');
+    }
+
+    // PWA インストール促進
+    let deferredPrompt;
+    window.addEventListener('beforeinstallprompt', e => {
+      e.preventDefault();
+      deferredPrompt = e;
+    });
+
+    renderBars();
+
+    // Service Worker 登録
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js');
+    }
+
+    // URLパラメータで自動アクション（ショートカット対応）
+    const action = new URLSearchParams(location.search).get('action');
+    if (action === 'simulate') simulate();
+    if (action === 'ask') setTimeout(askClaude, 500);
+  </script>
+</body>
+</html>
